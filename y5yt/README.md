@@ -25,6 +25,10 @@ If FFmpeg is somewhere else, open PowerShell in the extracted `y5yt` folder and 
 
 To choose an output folder, pass `--output "D:\Y5YT"`. The runner also works on macOS and Linux with FFmpeg and FFprobe on PATH and `python3 y5yt/server.py` from the repo root. The renderer is reachable from the computer running it.
 
+## Faster audio encoding
+
+**Faster · Opus** is selected by default in the local renderer. It exports 256 kbps Opus audio at 48 kHz in the MP4 and also supports censor edits. YouTube accepts Opus audio. Choose **AAC · wider player compatibility** for players or editors that require AAC. Changing the option applies to the next render. [YouTube upload settings](https://support.google.com/youtube/answer/1722171)
+
 ## Censor a word in the video
 
 1. Select an episode in the local renderer and open **Censor audio**. Enter a timestamp such as `12:34.500`, or scrub the audio player and click **Zoom at playhead**.
@@ -51,3 +55,4 @@ py -3 -m pip install faster-whisper==1.2.1
 Use `python -m pip` if your installation uses `python` instead of `py`. Restart Y5YT and choose **Transcribe after rendering** or **Transcribe only**. The first use downloads Whisper's `small.en` model. Transcription runs on your CPU and can take time for a full episode. To use a different compatible local model, set `Y5YT_WHISPER_MODEL` to its folder or model name before launching.
 
 Tag suggestions favor named phrases and topics that recur across the transcript. Review them for relevance and spelling before copying. The fields keep the original RSS title and description and remain editable. [YouTube's guidance](https://support.google.com/youtube/answer/146402) gives the title, thumbnail, and description more weight than tags.
+

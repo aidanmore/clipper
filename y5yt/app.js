@@ -282,7 +282,12 @@ async function startJob(action) {
     job = await (await request("/api/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Y5YT": "1" },
-      body: JSON.stringify({ guid: current.guid, action, edits: action === "transcribe" ? [] : Y5Censor.edits() }),
+      body: JSON.stringify({
+        guid: current.guid,
+        action,
+        edits: action === "transcribe" ? [] : Y5Censor.edits(),
+        audio_codec: $("audio-encoding").value,
+      }),
     })).json();
     syncJob();
     refreshJob();
@@ -397,3 +402,4 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   button.addEventListener("click", () => copyField(button.dataset.copy));
 }
 init();
+

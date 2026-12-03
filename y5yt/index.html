@@ -46,7 +46,7 @@
           <div>
             <h3 id="episode-title"></h3>
             <p id="episode-info" class="hint"></p>
-            <p class="spec">1080 × 1080 <span>·</span> H.264 / AAC <span>·</span> full episode</p>
+            <p class="spec">1080 × 1080 <span>·</span> H.264 <span>·</span> full episode</p>
             <div class="sources">
               <a id="audio-source" target="_blank" rel="noopener noreferrer">Source audio ↗</a>
               <a id="cover-source" target="_blank" rel="noopener noreferrer">Cover art ↗</a>
@@ -56,6 +56,12 @@
         </div>
 
         <div id="local-controls" hidden>
+          <label for="audio-encoding">Audio encoding</label>
+          <select id="audio-encoding" aria-describedby="audio-encoding-help">
+            <option value="opus">Faster · Opus</option>
+            <option value="aac">AAC · wider player compatibility</option>
+          </select>
+          <p id="audio-encoding-help" class="hint">Both options export 256 kbps audio in an MP4 for YouTube.</p>
           <details id="censor-panel" hidden>
             <summary>Censor audio <span id="censor-count" class="hint"></span></summary>
             <audio id="censor-source" controls preload="none" aria-label="Original episode audio"></audio>
@@ -162,3 +168,4 @@
   <script src="app.js" defer></script>
 </body>
 </html>
+

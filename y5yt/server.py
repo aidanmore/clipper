@@ -164,7 +164,7 @@ def pcm_input(path, channels):
     return ["-f", "f32le", "-ar", str(RATE), "-ac", str(channels), "-i", path]
 
 
-def render(ffmpeg, ffprobe, audio, cover, work, destination, update, edits=(), sounds=None):
+def render(ffmpeg, ffprobe, audio, cover, work, destination, update, edits=(), sounds=None, audio_codec="aac"):
     log = work / "ffmpeg.log"
     source_duration, channels = audio_info(ffprobe, audio)
     audio_input = ["-i", audio]
@@ -178,9 +178,10 @@ def render(ffmpeg, ffprobe, audio, cover, work, destination, update, edits=(), s
         audio_input = pcm_input(pcm, channels)
         stage = "Encoding the censored episode audio"
     update(stage, 0)
-    encoded_audio = work / "episode.m4a"
+    encoded_audio = work / "episode.mp4"
+    encoder = ["-c:a", "libopus", "-compression_level", "5"] if audio_codec == "opus" else ["-c:a", "aac"]
     ffmpeg_run(ffmpeg, [*audio_input, "-map", "0:a:0", "-map_metadata", "-1",
-                        "-c:a", "aac", "-b:a", "256k", "-ar", "48000", encoded_audio],
+                        *encoder, "-b:a", "256k", "-ar", "48000", encoded_audio],
                log, lambda time: update(stage, time / source_duration))
     duration = audio_duration(ffprobe, encoded_audio)
 
@@ -296,7 +297,9 @@ class Companion:
             ffmpeg_run(self.ffmpeg, [*pcm_input(pcm, channels), "-c:a", "pcm_s16le", wav], log)
             return wav.read_bytes()
 
-    def start(self, guid, action, edits):
+    def start(self, guid, action, edits, audio_codec="aac"):
+        if audio_codec not in ("aac", "opus"):
+            raise ValueError("Choose AAC or Opus audio encoding.")
         if not self.ffmpeg:
             raise ValueError("FFmpeg and FFprobe were not found. Restart with --ffmpeg pointing to ffmpeg.exe.")
         if action in {"transcribe", "both"} and not self.whisper:
@@ -313,10 +316,10 @@ class Companion:
                         "video_edits": previous.get("video_edits") if action == "transcribe" else None,
                         "transcript": previous.get("transcript"), "error": None}
             initial = dict(self.job)
-            Thread(target=self.process, args=(guid, action, edits, sounds), daemon=True).start()
+            Thread(target=self.process, args=(guid, action, edits, sounds, audio_codec), daemon=True).start()
             return initial
 
-    def process(self, guid, action, edits, sounds):
+    def process(self, guid, action, edits, sounds, audio_codec):
         def progress(stage, percent=None):
             self.update(stage=stage, progress=None if percent is None else min(1, max(0, percent)))
 
@@ -337,7 +340,7 @@ class Companion:
                     number = re.sub(r"\D", "", episode["number"])
                     name = "-".join(filter(None, ("yellow-five", number, slug, "censored" if edits else ""))) + ".mp4"
                     destination = self.output / name
-                    render(self.ffmpeg, self.ffprobe, audio, cover, work, destination, progress, edits, sounds)
+                    render(self.ffmpeg, self.ffprobe, audio, cover, work, destination, progress, edits, sounds, audio_codec)
                     with self.lock:
                         self.video = destination
                         self.job["video"] = name
@@ -538,7 +541,8 @@ class Handler(BaseHTTPRequestHandler):
             action = payload.get("action")
             if action not in ("render", "transcribe", "both"):
                 raise ValueError("Invalid job action.")
-            self.send_json(self.companion.start(guid, action, edits if action != "transcribe" else []), 202)
+            self.send_json(self.companion.start(guid, action, edits if action != "transcribe" else [],
+                                               payload.get("audio_codec", "aac")), 202)
         except (BrokenPipeError, ConnectionResetError):
             pass
         except (ValueError, AttributeError, RuntimeError, OSError, ET.ParseError, subprocess.SubprocessError) as error:
@@ -570,3 +574,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
