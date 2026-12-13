@@ -34,7 +34,7 @@ To choose an output folder, pass `--output "D:\Y5YT"`. The runner also works on 
 1. Select an episode in the local renderer and open **Censor audio**. Enter a timestamp such as `12:34.500`, or scrub the audio player and click **Zoom at playhead**.
 2. Zoom the waveform, then drag over the word. Fine-tune the **Start** and **End** fields and compare **Hear original** with **Hear replacement**.
 3. Use the built-in bleep, or load a short effect or recorded word into one of the three reusable sound slots. A sound longer than the selection is trimmed. Shorter sounds leave silence for the rest of the selection.
-4. Click **Add edit** for each word, then **Render censored MP4**. Edits are saved per episode in your browser. The export keeps the full episode timing and has `-censored` in the filename.
+4. Click **Add edit** for each word, then **Render censored MP4**. Edits are saved per episode in your browser. The export keeps the full episode timing and uses the original episode title as its MP4 filename. Characters unsupported in Windows filenames become underscores. Rendering the same title again replaces its saved MP4.
 
 The censor editor runs through the local FFmpeg launcher and works without Whisper.
 
