@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 from threading import Lock, Thread
 from time import monotonic
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 from urllib.request import Request, urlopen
 import webbrowser
 import xml.etree.ElementTree as ET
@@ -97,6 +97,14 @@ def episode_by_guid(guid):
                             if child.tag.rsplit("}", 1)[-1] == "transcript"],
         }
     raise ValueError("This episode is no longer in the Yellow Five feed. Refresh the archive and try again.")
+
+
+def episode_filename(title):
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", title) or "episode"
+    if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", stem.split(".")[0].rstrip(" "), re.I):
+        stem = "_" + stem
+    stem = stem.encode("utf-8")[:240].decode("utf-8", errors="ignore")
+    return stem + ".mp4"
 
 
 def download(url, target, byte_limit, update):
@@ -336,9 +344,7 @@ class Companion:
                     progress("Downloading the episode cover")
                     download(episode["cover"], cover, COVER_LIMIT,
                              partial(progress, "Downloading the episode cover"))
-                    slug = re.sub(r"[^a-z0-9]+", "-", episode["title"].lower()).strip("-")[:64]
-                    number = re.sub(r"\D", "", episode["number"])
-                    name = "-".join(filter(None, ("yellow-five", number, slug, "censored" if edits else ""))) + ".mp4"
+                    name = episode_filename(episode["title"])
                     destination = self.output / name
                     render(self.ffmpeg, self.ffprobe, audio, cover, work, destination, progress, edits, sounds, audio_codec)
                     with self.lock:
@@ -497,7 +503,8 @@ class Handler(BaseHTTPRequestHandler):
         with video.open("rb") as file:
             self.send_response(200)
             self.send_header("Content-Type", "video/mp4")
-            self.send_header("Content-Disposition", f'attachment; filename="{video.name}"')
+            self.send_header("Content-Disposition",
+                             "attachment; filename=\"episode.mp4\"; filename*=UTF-8''" + quote(video.name, safe=""))
             self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
             self.end_headers()
             try:
